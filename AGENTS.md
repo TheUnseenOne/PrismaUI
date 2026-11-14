@@ -52,7 +52,7 @@ This repository is an SKSE plugin for Skyrim that exposes a C API for mods to re
 - `src/Cef/Browser/OverlayTexture.*`: D3D11 overlay texture owner for CEF accelerated shared-texture copies and CPU `OnPaint` BGRA uploads. Linked into `PrismaUI.dll` only.
 - `src/Cef/Subprocess/PrismaCefApp.*`: `CefApp` returned in both processes. Linked into `PrismaUI.dll` and `PrismaUICefSubprocess.exe`.
 - `src/Cef/Subprocess/PrismaCefRenderApp.*`: renderer-process `CefRenderProcessHandler`; owns V8 bindings for `Invoke`/`InteropCall`/`RegisterJSListener`/DOM-ready/console. Linked into both processes; only executes in the renderer subprocess.
-- `src/Cef/Subprocess/SubprocessMain.cpp`: entry point for `PrismaUICefSubprocess.exe`.
+- `src/Cef/Subprocess/SubprocessMain.cpp`: entry point for `PrismaUICefSubprocess.exe`; installs a parent-exit watchdog that terminates the helper if SkyrimSE.exe exits without shutting it down.
 - `src/Cef/Shared/BrowserToRendererMessages.h` / `RendererToBrowserMessages.h`: stable CEF IPC message names plus typed factories/parsers for browser-to-renderer and renderer-to-browser traffic.
 - `src/Cef/Shared/ProcessMessageNames.h`: non-process-message bridge constants shared between browser and renderer.
 - `src/Cef/Shared/CefUtils.h` / `ViewUtils.h`: shared CEF/V8/process-message helpers and iframe-name view-id parsing.
