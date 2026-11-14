@@ -376,15 +376,19 @@ namespace PrismaUI::Cef {
         const std::filesystem::path localesPath = libsPath / "locales";
         const std::filesystem::path logsPath = basePath / "logs";
         const std::filesystem::path logFile = logsPath / "cef.log";
+        const std::filesystem::path rootCachePath = basePath / "cache";
         const std::filesystem::path shellPath = basePath / "shell" / "index.html";
         const std::wstring shellUrl = ToFileUrl(shellPath);
         const std::string shellUrlLog = NarrowAscii(shellUrl);
 
-        std::error_code error;
-        std::filesystem::create_directories(logsPath, error);
-        if (error) {
-            logger::error("Failed to create CEF log directory '{}': {}", logsPath.string(), error.message());
-            return false;
+        for (const auto& [dirPath, dirLabel] : {std::pair{&logsPath, "log"}, std::pair{&rootCachePath, "root cache"}}) {
+            std::error_code error;
+            std::filesystem::create_directories(*dirPath, error);
+            if (error) {
+                logger::error("Failed to create CEF {} directory '{}': {}", dirLabel, dirPath->string(),
+                              error.message());
+                return false;
+            }
         }
 
         if (!std::filesystem::exists(shellPath)) {
@@ -395,6 +399,7 @@ namespace PrismaUI::Cef {
         logger::info("CEF resources path: {}", resourcesPath.string());
         logger::info("CEF locales path: {}", localesPath.string());
         logger::info("CEF log file: {}", logFile.string());
+        logger::info("CEF root cache path: {}", rootCachePath.string());
         logger::info("CEF shell URL: {}", shellUrlLog);
         logger::info("CEF message loop mode: dedicated PrismaUI CEF UI thread (CefRunMessageLoop), in-process-gpu.");
         logger::info("CEF renderer priority: backgrounding disabled, helper power throttling opted out.");
@@ -409,6 +414,7 @@ namespace PrismaUI::Cef {
         CefString(&settings.resources_dir_path).FromWString(resourcesPath.wstring());
         CefString(&settings.locales_dir_path).FromWString(localesPath.wstring());
         CefString(&settings.log_file).FromWString(logFile.wstring());
+        CefString(&settings.root_cache_path).FromWString(rootCachePath.wstring());
         CefString(&settings.locale).FromASCII("en-US");
 
         _impl->app = CreatePrismaCefApp(BuildAdapterLuidSwitch(renderDevice));
