@@ -21,6 +21,8 @@ namespace PrismaUI::Cef {
         // CEF_RESULT_CODE_NORMAL_EXIT_AUTO_DE_ELEVATED). Inside SkyrimSE.exe that would try to
         // relaunch the game itself, ignoring browser_subprocess_path. Disable it so PrismaUI
         // initializes normally when the game/mod manager runs elevated.
+        // CEF 156 builds before 156.0.30 ignored this switch because Chromium's de-elevation
+        // check ran before OnBeforeCommandLineProcessing (cef#4326); 156.0.30+ fixes the order.
         command_line->AppendSwitch("do-not-de-elevate");
 
         command_line->AppendSwitch("disable-smooth-scrolling");

@@ -2,7 +2,7 @@
 # This module intentionally makes CEF available to the build without changing
 # PrismaUI's plugin runtime startup path.
 
-set(PRISMAUI_CEF_VERSION "156.0.15+gcf671c0+chromium-156.0.8078.80")
+set(PRISMAUI_CEF_VERSION "156.0.30+g6028375+chromium-156.0.8078.96")
 
 set(PRISMAUI_CEF_ARCHIVE
     ""

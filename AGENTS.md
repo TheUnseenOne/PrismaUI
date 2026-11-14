@@ -28,7 +28,7 @@ This repository is an SKSE plugin for Skyrim that exposes a C API for mods to re
   - `cmake --build --preset=release --parallel 8`
 - `BuildRelease.ps1` exists as a convenience wrapper, but do not use it as the default build instruction.
 - Requires `VCPKG_ROOT`, Ninja, VS 2022 C++ tooling, and Node.js with `npm` on `PATH` (CMake `find_program(... npm ... REQUIRED)` fails configure without it).
-- The CEF version is pinned by `PRISMAUI_CEF_VERSION` in `cmake/cef.cmake`. The binary archive `external/cef_binary_156.0.15+gcf671c0+chromium-156.0.8078.80_windows64.tar.bz2` is downloaded automatically from `https://cef-builds.spotifycdn.com/` during configure when missing. `PRISMAUI_CEF_ARCHIVE` (empty by default) overrides it with a local archive path.
+- The CEF version is pinned by `PRISMAUI_CEF_VERSION` in `cmake/cef.cmake`. The binary archive `external/cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_windows64.tar.bz2` is downloaded automatically from `https://cef-builds.spotifycdn.com/` during configure when missing. `PRISMAUI_CEF_ARCHIVE` (empty by default) overrides it with a local archive path.
 - CMake extracts CEF to `build/external_builds/cef/<archive name without .tar.bz2>/` and uses only that directory, so older extracted versions next to it are ignored.
 - Two targets are built:
   - `PrismaUI` (the SKSE plugin DLL) → `build/<preset>/bin/PrismaUI.dll`.
