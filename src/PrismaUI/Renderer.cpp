@@ -4,6 +4,8 @@
 #include <SpriteBatch.h>
 #include <WICTextureLoader.h>
 
+#include <cstdint>
+
 #include "InputHandler.h"
 #include "Menus/PrismaUIMenu.h"
 #include "Menus/Utils.h"
@@ -34,6 +36,72 @@ namespace PrismaUI {
         }
 
         return true;
+    }
+
+    namespace {
+        // TRP 0.5.5 SolFG_GetStartupOverlayBridge, version 1.
+        // The compositor owns the native-resolution target and restores its bindings on end().
+        struct StartupOverlayFrame {
+            std::uint32_t structSize = sizeof(StartupOverlayFrame);
+            std::uint32_t width = 0;
+            std::uint32_t height = 0;
+            std::uint64_t frameId = 0;
+        };
+
+        struct StartupOverlayBridge {
+            std::uint32_t structSize;
+            std::uint32_t version;
+            std::int32_t(__cdecl* query)(StartupOverlayFrame*);
+            std::int32_t(__cdecl* begin)(StartupOverlayFrame*);
+            void(__cdecl* end)();
+        };
+        static_assert(sizeof(StartupOverlayFrame) == 24 && sizeof(StartupOverlayBridge) == 32);
+
+        const StartupOverlayBridge* FindStartupOverlayBridge() {
+            constexpr std::uint32_t version = 1;
+            const auto module = GetModuleHandleW(L"TheosRenderPipeline.dll");
+            if (!module) return nullptr;
+
+            using GetBridge = const StartupOverlayBridge*(__cdecl*)(std::uint32_t);
+            const auto getBridge = reinterpret_cast<GetBridge>(GetProcAddress(module, "SolFG_GetStartupOverlayBridge"));
+            if (!getBridge) return nullptr;
+
+            const auto* bridge = getBridge(version);
+            if (!bridge || bridge->structSize < sizeof(StartupOverlayBridge) || bridge->version != version ||
+                !bridge->begin || !bridge->end) {
+                return nullptr;
+            }
+            return bridge;
+        }
+
+        class StartupOverlayScope {
+        public:
+            StartupOverlayScope(bool needed, D3D11_VIEWPORT& viewport) {
+                if (!needed) return;
+                static const auto* bridge = FindStartupOverlayBridge();
+                StartupOverlayFrame frame;
+                if (!bridge || !bridge->begin(&frame)) return;
+
+                _bridge = bridge;
+                viewport = {0.f, 0.f, static_cast<float>(frame.width), static_cast<float>(frame.height), 0.f, 1.f};
+                static bool logged = false;
+                if (!logged) {
+                    logger::info("CEF overlay: TRP native startup layer {}x{} (frame {})", frame.width, frame.height,
+                                 frame.frameId);
+                    logged = true;
+                }
+            }
+
+            ~StartupOverlayScope() {
+                if (_bridge) _bridge->end();
+            }
+
+            StartupOverlayScope(const StartupOverlayScope&) = delete;
+            StartupOverlayScope& operator=(const StartupOverlayScope&) = delete;
+
+        private:
+            const StartupOverlayBridge* _bridge = nullptr;
+        };
     }
 
     void Renderer::BeginRender() {
@@ -74,6 +142,12 @@ namespace PrismaUI {
         UINT viewportCount = 1;
         _d3dContext->RSGetViewports(&viewportCount, &viewport);
         if (viewportCount != 1 || viewport.Width <= 0 || viewport.Height <= 0) return;
+
+        // During startup TRP may render the scene at a reduced resolution. Draw into its independent
+        // native foreground when available; otherwise retain the viewport mapping below.
+        // The scope must outlive D3DStateGuard and the complete SpriteBatch submission.
+        StartupOverlayScope startupOverlay(
+            viewport.Width != overlayInfo->Width || viewport.Height != overlayInfo->Height, viewport);
 
         const RECT sourceRect{0, 0, static_cast<LONG>(overlayInfo->Width), static_cast<LONG>(overlayInfo->Height)};
         const Vector2 scale(viewport.Width / overlayInfo->Width, viewport.Height / overlayInfo->Height);
