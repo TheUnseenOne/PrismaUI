@@ -36,14 +36,6 @@ namespace PrismaUI {
         return true;
     }
 
-    static void RenderCefOverlay(const std::unique_ptr<DirectX::SpriteBatch>& spriteBatch,
-                                 const Cef::OverlayTextureInfo& overlayInfo) {
-        constexpr Vector2 position(0.0f, 0.0f);
-        const RECT sourceRect = {0, 0, static_cast<long>(overlayInfo.Width), static_cast<long>(overlayInfo.Height)};
-        spriteBatch->Draw(overlayInfo.Srv, position, &sourceRect, DirectX::Colors::White, 0.f, Vector2::Zero, 1.0f,
-                          DirectX::SpriteEffects_None, 0.f);
-    }
-
     void Renderer::BeginRender() {
         [[unlikely]]
         if (!_isInitialized) {
@@ -76,11 +68,29 @@ namespace PrismaUI {
             return;
         }
 
+        // Keep the browser and input in output coordinates. The current render pass can have a smaller
+        // viewport (e.g. startup with an upscaler), so map the entire browser surface to that viewport.
+        D3D11_VIEWPORT viewport{};
+        UINT viewportCount = 1;
+        _d3dContext->RSGetViewports(&viewportCount, &viewport);
+        if (viewportCount != 1 || viewport.Width <= 0 || viewport.Height <= 0) return;
+
+        const RECT sourceRect{0, 0, static_cast<LONG>(overlayInfo->Width), static_cast<LONG>(overlayInfo->Height)};
+        const Vector2 scale(viewport.Width / overlayInfo->Width, viewport.Height / overlayInfo->Height);
+        if (scale.x != 1.f || scale.y != 1.f) {
+            static bool logged = false;
+            if (!logged) {
+                logger::info("CEF overlay: mapping {}x{} to render viewport {}x{}", overlayInfo->Width,
+                             overlayInfo->Height, viewport.Width, viewport.Height);
+                logged = true;
+            }
+        }
+
         Utils::D3DStateGuard stateGuard(_d3dContext);
+        _spriteBatch->SetViewport(viewport);
         _spriteBatch->Begin(DirectX::SpriteSortMode_Deferred, _commonStates->AlphaBlend());
-
-        RenderCefOverlay(_spriteBatch, *overlayInfo);
-
+        _spriteBatch->Draw(overlayInfo->Srv, Vector2::Zero, &sourceRect, DirectX::Colors::White, 0.f, Vector2::Zero,
+                           scale, DirectX::SpriteEffects_None, 0.f);
         _spriteBatch->End();
     }
 
